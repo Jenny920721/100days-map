@@ -692,6 +692,9 @@ input:focus,textarea:focus{outline:2.5px solid var(--gold);outline-offset:1px}
 .game-msg{text-align:center;color:#f3e7cf;font-size:14px;margin-top:14px;text-shadow:0 2px 8px rgba(0,0,0,.6);min-height:22px}
 .px-you{display:inline-block;margin-top:16px;background:rgba(43,26,14,.62);color:#fff6dd;
  padding:6px 18px;border-radius:999px;font-size:13.5px;font-weight:700;letter-spacing:.06em}
+.px-title-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px;padding:0 8px}
+.px-title-actions .btn{min-height:46px;padding:11px 24px;font-size:15px;box-shadow:0 4px 0 rgba(60,65,72,.55)}
+@media (max-width:560px){.px-title-actions{gap:8px}.px-title-actions .btn{padding:10px 16px;font-size:14px}}
 .capsule-back.sub.dress-open{margin-left:auto}
 /* ---------- 密探換裝 ---------- */
 .dress-section{margin-top:28px;border-top:3px dashed rgba(60,65,72,.35);padding-top:22px}
@@ -3408,7 +3411,7 @@ function dressHTML(){
    }).join('')+'</div></div>';
  }).join('')+'</div></div>';
 }
-function wireDress(scope){
+function wireDress(scope,onChange){
  var box=scope.querySelector('[data-dress]');if(!box)return;
  function refresh(){
   box.querySelector('[data-dress-preview]').innerHTML=pxOutfitSVG();
@@ -3417,6 +3420,7 @@ function wireDress(scope){
    b.setAttribute('aria-pressed',
     outfit[b.getAttribute('data-cat')]===b.getAttribute('data-id')?'true':'false');
   });
+  if(onChange)onChange();
  }
  box.querySelectorAll('.dress-chip').forEach(function(b){
   b.addEventListener('click',function(){
@@ -3448,17 +3452,53 @@ function openDressModal(){
  modalOnClose=function(){game.paused=false};
  document.getElementById('dressDone').addEventListener('click',closeModal);
 }
+/* 標題頁換裝：直接開換裝彈窗，選好即時套用到標題頁左邊密探（遊戲共用同一份 outfit） */
+function openTitleDressModal(){
+ openModal('密探換裝',
+  '<p style="text-align:center;margin:0 0 18px;font-size:14.5px;line-height:1.9">'
+  +'帽子髮型、上衣、下身、配件自由搭配，選好的造型會穿在標題頁左邊的密探身上，也會直接穿進遊戲裡。</p>'
+  +dressHTML()
+  +'<div class="form-actions"><button type="button" class="btn gold" id="titleDressDone">換好了</button></div>');
+ wireDress(document.getElementById('modalBody'),function(){
+  var you=document.getElementById('pxYouChar');
+  if(you)you.innerHTML=pxOutfitSVG();
+ });
+ document.getElementById('titleDressDone').addEventListener('click',closeModal);
+}
+function wireScoreButtons(root,boardId,scoresId){
+ var boardBtn=$('#'+boardId,root);
+ if(boardBtn)boardBtn.addEventListener('click',function(){
+  try{
+   if(window.SB&&SB.showLeaderboard)SB.showLeaderboard();
+   else showToast('排行榜尚未載入，請稍後再試。',true);
+  }catch(e){console.warn(e);showToast('排行榜開啟失敗，請稍後再試。',true)}
+ });
+ var myScoresBtn=$('#'+scoresId,root);
+ if(myScoresBtn)myScoresBtn.addEventListener('click',function(){
+  try{
+   if(window.SB&&SB.showMyScores)SB.showMyScores();
+   else showToast('成績紀錄尚未載入，請稍後再試。',true);
+  }catch(e){console.warn(e);showToast('成績紀錄開啟失敗，請稍後再試。',true)}
+ });
+}
 PLACE_ROOT.huiwon=function(){
  setScene(pixelSceneBg()
   +'<div class="scene-scroll"><div class="huiwon-title">'
   +'<div class="px-sign"><h2 class="pixel">喜園</h2><div class="px-sub">俞必立與俞素蘭的家</div></div>'
-  +'<div class="px-chars">'+pxOutfitSVG()
+  +'<div class="px-chars"><span id="pxYouChar" style="display:contents">'+pxOutfitSVG()+'</span>'
   +pxChar(['#2c4a7c','#f0d3ae','#2c4a7c','#16222e'])
   +pxChar(['#4a6448','#f6d9b8','#e9dcba','#5c4630'])+'</div>'
-  +'<div><span class="px-you">左邊這位是你打扮的密探，進任務頁可以換裝</span></div>'
+  +'<div><span class="px-you">左邊這位是你打扮的密探，按「換裝」可以換造型</span></div>'
+  +'<div class="px-title-actions">'
+  +'<button type="button" class="btn gold" id="sbTitleLeaderboard">排行榜</button>'
+  +'<button type="button" class="btn ghost" id="sbTitleMyScores">我的成績紀錄</button>'
+  +'<button type="button" class="btn red" id="titleDressOpen">換裝</button></div>'
   +'<button type="button" class="px-start" id="pxStart">START</button>'
   +'</div></div>',
  function(root){
+   wireScoreButtons(root,'sbTitleLeaderboard','sbTitleMyScores');
+   var dressBtn=$('#titleDressOpen',root);
+   if(dressBtn)dressBtn.addEventListener('click',openTitleDressModal);
    $('#pxStart',root).addEventListener('click',function(){pushView(huiwonMission,'秘密任務')});
  });
 };
@@ -3467,9 +3507,6 @@ function huiwonMission(){
   +'<div class="scene-scroll"><div class="mission-frame">'
   +'<div class="mission-plaque">秘密任務</div><div class="mission-panel">'
   +'<div class="sub-back-row" style="margin-top:8px"><button type="button" class="capsule-back sub" data-back>← 返回</button></div>'
-  +'<div class="form-actions" style="margin-top:14px">'
-  +'<button type="button" class="btn gold" id="sbMissionLeaderboard">排行榜</button>'
-  +'<button type="button" class="btn ghost" id="sbMyScores">我的成績紀錄</button></div>'
   +'<div class="mission-grid">'
   +'<div><h3>任務目標</h3><ul>'
   +'<li><span class="dot">1</span><span>在喜園裡收集 <span class="hl">蛋糕炸彈 20 個</span></span></li>'
@@ -3495,20 +3532,6 @@ function huiwonMission(){
  function(root){
    wireBack(root);
    wireDress(root);
-   var boardBtn=$('#sbMissionLeaderboard',root);
-   if(boardBtn)boardBtn.addEventListener('click',function(){
-     try{
-       if(window.SB&&SB.showLeaderboard)SB.showLeaderboard();
-       else showToast('排行榜尚未載入，請稍後再試。',true);
-     }catch(e){console.warn(e);showToast('排行榜開啟失敗，可以先繼續任務。',true)}
-   });
-   var myScoresBtn=$('#sbMyScores',root);
-   if(myScoresBtn)myScoresBtn.addEventListener('click',function(){
-     try{
-       if(window.SB&&SB.showMyScores)SB.showMyScores();
-       else showToast('成績紀錄尚未載入，請稍後再試。',true);
-     }catch(e){console.warn(e);showToast('成績紀錄開啟失敗，可以先繼續任務。',true)}
-   });
    var start=function(){
      var nick=$('#nickInput',root).value.trim();
      if(nick.length<2||nick.length>8){
