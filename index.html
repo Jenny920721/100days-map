@@ -5,7 +5,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/webp" href="icon.webp">
+<link rel="apple-touch-icon" href="icon.webp">
 <title>百日的謊言・京城世界觀地圖</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2452,7 +2453,9 @@ bgmBtn.addEventListener('click',function(){
 });
 
 /* ================= 彈窗與導覽 ================= */
+var modalOnClose=null;
 function openModal(title,html){
+ modalOnClose=null;
  var mb=document.getElementById('modalBox');
  if(mb&&!mb.querySelector('.corner'))mb.insertAdjacentHTML('afterbegin',corners());
  document.getElementById('modalTitle').textContent=title;
@@ -2461,7 +2464,6 @@ function openModal(title,html){
  syncBackToMap();
  document.getElementById('modalClose').focus();
 }
-var modalOnClose=null;
 function closeModal(){document.getElementById('modal').hidden=true;syncBackToMap();
  if(modalOnClose){var f=modalOnClose;modalOnClose=null;f()}}
 document.getElementById('modalClose').addEventListener('click',closeModal);
@@ -3465,6 +3467,9 @@ function huiwonMission(){
   +'<div class="scene-scroll"><div class="mission-frame">'
   +'<div class="mission-plaque">秘密任務</div><div class="mission-panel">'
   +'<div class="sub-back-row" style="margin-top:8px"><button type="button" class="capsule-back sub" data-back>← 返回</button></div>'
+  +'<div class="form-actions" style="margin-top:14px">'
+  +'<button type="button" class="btn gold" id="sbMissionLeaderboard">排行榜</button>'
+  +'<button type="button" class="btn ghost" id="sbMyScores">我的成績紀錄</button></div>'
   +'<div class="mission-grid">'
   +'<div><h3>任務目標</h3><ul>'
   +'<li><span class="dot">1</span><span>在喜園裡收集 <span class="hl">蛋糕炸彈 20 個</span></span></li>'
@@ -3490,6 +3495,20 @@ function huiwonMission(){
  function(root){
    wireBack(root);
    wireDress(root);
+   var boardBtn=$('#sbMissionLeaderboard',root);
+   if(boardBtn)boardBtn.addEventListener('click',function(){
+     try{
+       if(window.SB&&SB.showLeaderboard)SB.showLeaderboard();
+       else showToast('排行榜尚未載入，請稍後再試。',true);
+     }catch(e){console.warn(e);showToast('排行榜開啟失敗，可以先繼續任務。',true)}
+   });
+   var myScoresBtn=$('#sbMyScores',root);
+   if(myScoresBtn)myScoresBtn.addEventListener('click',function(){
+     try{
+       if(window.SB&&SB.showMyScores)SB.showMyScores();
+       else showToast('成績紀錄尚未載入，請稍後再試。',true);
+     }catch(e){console.warn(e);showToast('成績紀錄開啟失敗，可以先繼續任務。',true)}
+   });
    var start=function(){
      var nick=$('#nickInput',root).value.trim();
      if(nick.length<2||nick.length>8){
@@ -3628,8 +3647,10 @@ function startGame(cv,ctx,nick,root){
    }
  }
  function msg(t){var el=$('#gameMsg',root);if(el)el.textContent=t}
+ var ended=false;
  function end(win,why){
-   stopGame();hud();
+   if(ended)return;ended=true;
+   stopGame();game.keys={};hud();
    openModal(win?'任務成功！':'任務結束',
     '<p style="text-align:center;font-size:16.5px"><b>'+esc(st.nick)+'</b> 密探，'+why+'</p>'
     +'<div class="result-stats"><span>蛋糕炸彈 <b>'+st.cake+'</b> 個</span>'
@@ -3641,10 +3662,14 @@ function startGame(cv,ctx,nick,root){
     +(win?'<button type="button" class="btn red" id="gameSecret">開啟成功特別頁面</button>':'')
     +'<button type="button" class="btn gold" id="sbScoreCard">下載成績圖</button>'
     +'<button type="button" class="btn gold" id="sbLeaderboard">排行榜</button>'
-    +'<button type="button" class="btn gold" id="gameRetry">再玩一次</button></div>');
-   if(window.SB)SB.onGameEnd(st,win);
+    +'<button type="button" class="btn gold" id="gameRetry">再玩一次</button>'
+    +'<button type="button" class="btn ghost" id="gameToMap">回地圖</button></div>');
+   /* 先綁離開結算的按鈕，再呼叫 Supabase：雲端保存失敗或卡住，
+      也不能擋住再玩一次／回地圖。 */
    var retry=document.getElementById('gameRetry');
    if(retry)retry.addEventListener('click',function(){closeModal();huiwonGame(nick)});
+   var toMap=document.getElementById('gameToMap');
+   if(toMap)toMap.addEventListener('click',function(){closeModal();closePlace()});
    var secretBtn=document.getElementById('gameSecret');
    if(secretBtn)secretBtn.addEventListener('click',function(){
      openModal('要打開秘密頁面嗎？',
@@ -3656,6 +3681,8 @@ function startGame(cv,ctx,nick,root){
        closeModal();pushView(function(){huiwonSecretMap(nick)},'秘密地圖');
      });
    });
+   try{ if(window.SB)SB.onGameEnd(st,win); }
+   catch(e){ console.warn('[Supabase] 成績保存啟動失敗',e); }
    msg(win?'任務成功！':'任務結束。');
  }
  function drawScene(now){
