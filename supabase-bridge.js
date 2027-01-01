@@ -265,7 +265,7 @@
         .then(function(r){
           if(r.error) throw r.error;
           var rows = (r.data || []).map(function(s, i){
-            return '<li><b>'+(i+1)+'. '+escapeHtml(s.nickname)+'</b> — '+s.score+' 分'
+            return '<li><b>'+escapeHtml(s.nickname)+'</b> — '+s.score+' 分'
               + (s.win ? ' 🏆' : '')
               + '<br><small>'+escapeHtml(scoreTitle(s))
               + (s.outfit_summary ? '｜'+escapeHtml(s.outfit_summary) : '')
